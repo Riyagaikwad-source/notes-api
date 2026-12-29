@@ -4,6 +4,7 @@ from pydantic import BaseModel
 
 app = FastAPI(title="Notes API")
 
+
 def get_db():
     conn = sqlite3.connect("notes.db")
     conn.row_factory = sqlite3.Row
@@ -13,20 +14,23 @@ def get_db():
 def create_table():
     conn = get_db()
     conn.execute("""
-        CREATE TABLE IF NOT EXISTS notes(
+        CREATE TABLE IF NOT EXISTS notes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title Text NOT NULL,
-            content Text NOT NULL
+            title TEXT NOT NULL,
+            content TEXT NOT NULL
         )
     """)
     conn.commit()
     conn.close()
 
+
 create_table()
+
 
 class NoteIn(BaseModel):
     title: str
     content: str
+
 
 class NoteOut(BaseModel):
     id: int
@@ -45,12 +49,14 @@ def create_note(note: NoteIn):
     conn.close()
     return {"id": cursor.lastrowid, "title": note.title, "content": note.content}
 
+
 @app.get("/notes")
-def list_notes():
+def list_notes(limit: int = 10):
     conn = get_db()
-    rows = conn.execute("SELECT*FROM notes").fetchall()
+    rows = conn.execute("SELECT * FROM notes LIMIT ?", (limit,)).fetchall()
     conn.close()
     return [dict(row) for row in rows]
+
 
 @app.get("/notes/{note_id}")
 def get_note(note_id: int):
@@ -61,17 +67,20 @@ def get_note(note_id: int):
         raise HTTPException(status_code=404, detail="Note not found")
     return dict(row)
 
+
 @app.put("/notes/{note_id}")
 def update_note(note_id: int, note: NoteIn):
     conn = get_db()
-    cursor = conn.execute("UPDATE notes SET title = ?, content = ? WHERE id = ?",
-                          (note.title, note.content, note_id),
+    cursor = conn.execute(
+        "UPDATE notes SET title = ?, content = ? WHERE id = ?",
+        (note.title, note.content, note_id),
     )
     conn.commit()
     conn.close()
     if cursor.rowcount == 0:
         raise HTTPException(status_code=404, detail="Note not found")
-    return{"message": "Note Updated"}
+    return {"message": "Note updated"}
+
 
 @app.delete("/notes/{note_id}")
 def delete_note(note_id: int):
@@ -80,5 +89,5 @@ def delete_note(note_id: int):
     conn.commit()
     conn.close()
     if cursor.rowcount == 0:
-        raise HTTPException(status_code=404, detail = "Note not found")
-    return{"message": "Note Deleted"}    
+        raise HTTPException(status_code=404, detail="Note not found")
+    return {"message": "Note deleted"}
