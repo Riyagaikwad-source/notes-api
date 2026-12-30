@@ -1,6 +1,7 @@
 import sqlite3
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from fastapi.responses import FileResponse
 
 app = FastAPI(title="Notes API")
 
@@ -91,3 +92,7 @@ def delete_note(note_id: int):
     if cursor.rowcount == 0:
         raise HTTPException(status_code=404, detail="Note not found")
     return {"message": "Note deleted"}
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse("index.html")
